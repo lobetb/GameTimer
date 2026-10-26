@@ -1,3 +1,5 @@
+import type { LanguageSetting } from './i18n';
+
 /**
  * How the clock behaves during a game.
  * - `turn`: every turn starts with the same countdown (e.g. Rummikub: 1 minute per turn).
@@ -60,6 +62,7 @@ export interface SessionSummary {
 }
 
 export interface Settings {
+  language: LanguageSetting;
   sound: boolean;
   vibration: boolean;
   /** Countdown ticks and color warning start this many seconds before time is up. */

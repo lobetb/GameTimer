@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getLocales } from 'expo-localization';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { BUILT_IN_GAMES } from './data/games';
+import { GAME_TRANSLATIONS, Language, resolveLanguage, Translate, translator } from './i18n';
 import { Game, PlayerSetup, SessionConfig, Settings } from './types';
 
 const KEYS = {
@@ -12,6 +14,7 @@ const KEYS = {
 };
 
 export const DEFAULT_SETTINGS: Settings = {
+  language: 'system',
   sound: true,
   vibration: true,
   warningSeconds: 10,
@@ -25,6 +28,8 @@ type Overrides = Record<string, Partial<Game>>;
 
 interface Store {
   ready: boolean;
+  language: Language;
+  t: Translate;
   games: Game[];
   settings: Settings;
   lastSetups: Record<string, LastSetup>;
@@ -78,15 +83,28 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     })();
   }, []);
 
+  const language = resolveLanguage(settings.language, deviceLanguageCode());
+  const t = useMemo(() => translator(language), [language]);
+
+  // Built-in games show their name and note in the current language unless the user renamed them.
   const games = useMemo(() => {
-    const builtIns = BUILT_IN_GAMES.map((g) => ({ ...g, ...overrides[g.id], id: g.id, builtIn: true }));
-    return [...builtIns, ...customGames].sort((a, b) => a.name.localeCompare(b.name));
-  }, [customGames, overrides]);
+    const builtIns = BUILT_IN_GAMES.map((g) => {
+      const tr = GAME_TRANSLATIONS[language][g.id] ?? {};
+      return { ...g, name: tr.name ?? g.name, note: tr.note ?? g.note, ...overrides[g.id], id: g.id, builtIn: true };
+    });
+    return [...builtIns, ...customGames].sort((a, b) => a.name.localeCompare(b.name, language));
+  }, [customGames, overrides, language]);
 
   const saveGame = useCallback((game: Game) => {
     if (game.builtIn) {
+      // Only store a name or note the user actually changed, so the defaults keep following the language.
+      const original = BUILT_IN_GAMES.find((g) => g.id === game.id);
+      const defaults = (['en', 'fr'] as Language[]).map((l) => ({ ...original, ...GAME_TRANSLATIONS[l][game.id] }));
+      const override: Partial<Game> = { ...game };
+      if (defaults.some((d) => d.name === game.name)) delete override.name;
+      if (defaults.some((d) => d.note === game.note)) delete override.note;
       setOverrides((prev) => {
-        const next = { ...prev, [game.id]: game };
+        const next = { ...prev, [game.id]: override };
         persist(KEYS.overrides, next);
         return next;
       });
@@ -160,8 +178,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo<Store>(
-    () => ({ ready, games, settings, lastSetups, recentPlayers, saveGame, deleteGame, resetGame, isModified, updateSettings, rememberSetup }),
-    [ready, games, settings, lastSetups, recentPlayers, saveGame, deleteGame, resetGame, isModified, updateSettings, rememberSetup],
+    () => ({ ready, language, t, games, settings, lastSetups, recentPlayers, saveGame, deleteGame, resetGame, isModified, updateSettings, rememberSetup }),
+    [ready, language, t, games, settings, lastSetups, recentPlayers, saveGame, deleteGame, resetGame, isModified, updateSettings, rememberSetup],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
@@ -171,6 +189,14 @@ export function useStore(): Store {
   const store = useContext(StoreContext);
   if (!store) throw new Error('useStore must be used inside StoreProvider');
   return store;
+}
+
+function deviceLanguageCode(): string | null {
+  try {
+    return getLocales()[0]?.languageCode ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export function newGameId(): string {

@@ -2,15 +2,17 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useStore } from '../store';
 import { colors, radius, spacing } from '../theme';
 
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
 export function Header({ title, onBack, right }: { title: string; onBack?: () => void; right?: React.ReactNode }) {
   const insets = useSafeAreaInsets();
+  const { t } = useStore();
   return (
     <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-      {onBack ? <IconButton icon="arrow-back" onPress={onBack} label="Back" /> : <View style={{ width: spacing.sm }} />}
+      {onBack ? <IconButton icon="arrow-back" onPress={onBack} label={t('back')} /> : <View style={{ width: spacing.sm }} />}
       <Text style={styles.headerTitle} numberOfLines={1}>
         {title}
       </Text>
@@ -107,15 +109,16 @@ export function Stepper({
   /** Optional variable step: given the current value and direction, return the step size. */
   stepFor?: (value: number, direction: 1 | -1) => number;
 }) {
+  const { t } = useStore();
   const change = (dir: 1 | -1) => {
     const s = stepFor ? stepFor(value, dir) : step;
     onChange(Math.min(max, Math.max(min, value + dir * s)));
   };
   return (
     <View style={styles.stepper}>
-      <StepperButton icon="remove" onPress={() => change(-1)} disabled={value <= min} label="Decrease" />
+      <StepperButton icon="remove" onPress={() => change(-1)} disabled={value <= min} label={t('decrease')} />
       <Text style={styles.stepperValue}>{format(value)}</Text>
-      <StepperButton icon="add" onPress={() => change(1)} disabled={value >= max} label="Increase" />
+      <StepperButton icon="add" onPress={() => change(1)} disabled={value >= max} label={t('increase')} />
     </View>
   );
 }

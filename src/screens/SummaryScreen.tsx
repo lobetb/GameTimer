@@ -3,23 +3,25 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Header } from '../components/ui';
 import { formatClock, formatElapsed } from '../format';
+import { useStore } from '../store';
 import { colors, radius, spacing } from '../theme';
 import { SessionSummary } from '../types';
 
 export default function SummaryScreen({ summary, onAgain, onDone }: { summary: SessionSummary; onAgain: () => void; onDone: () => void }) {
   const insets = useSafeAreaInsets();
+  const { t } = useStore();
   const maxTotal = Math.max(1, ...summary.players.map((p) => p.totalMs));
 
   return (
     <View style={styles.screen}>
-      <Header title="Game summary" onBack={onDone} />
+      <Header title={t('summary')} onBack={onDone} />
       <ScrollView contentContainerStyle={{ padding: spacing.lg }}>
         <View style={styles.hero}>
           <Text style={styles.heroGame}>{summary.gameName}</Text>
           <View style={styles.heroStats}>
-            <Stat label="Duration" value={formatElapsed(summary.durationMs)} />
-            <Stat label="Rounds" value={String(summary.rounds)} />
-            <Stat label="Turns" value={String(summary.players.reduce((n, p) => n + p.turns, 0))} />
+            <Stat label={t('duration')} value={formatElapsed(summary.durationMs)} />
+            <Stat label={t('rounds')} value={String(summary.rounds)} />
+            <Stat label={t('turns')} value={String(summary.players.reduce((n, p) => n + p.turns, 0))} />
           </View>
         </View>
 
@@ -38,13 +40,13 @@ export default function SummaryScreen({ summary, onAgain, onDone }: { summary: S
                 <View style={[styles.bar, { width: `${(p.totalMs / maxTotal) * 100}%`, backgroundColor: p.color }]} />
               </View>
               <View style={styles.details}>
-                <Detail label="Turns" value={String(p.turns)} />
-                <Detail label="Average" value={formatElapsed(avg)} />
-                <Detail label="Longest" value={formatElapsed(p.longestTurnMs)} />
+                <Detail label={t('turns')} value={String(p.turns)} />
+                <Detail label={t('average')} value={formatElapsed(avg)} />
+                <Detail label={t('longest')} value={formatElapsed(p.longestTurnMs)} />
                 {p.remainingMs !== null ? (
-                  <Detail label="Time left" value={formatClock(p.remainingMs)} alert={p.remainingMs <= 0} />
+                  <Detail label={t('timeLeft')} value={formatClock(p.remainingMs)} alert={p.remainingMs <= 0} />
                 ) : (
-                  <Detail label="Time-outs" value={String(p.timeUps)} alert={p.timeUps > 0} />
+                  <Detail label={t('timeOuts')} value={String(p.timeUps)} alert={p.timeUps > 0} />
                 )}
               </View>
             </View>
@@ -52,8 +54,8 @@ export default function SummaryScreen({ summary, onAgain, onDone }: { summary: S
         })}
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>
-        <Button title="Done" variant="secondary" onPress={onDone} style={{ flex: 1, marginRight: spacing.sm }} />
-        <Button title="Play again" icon="refresh" onPress={onAgain} style={{ flex: 1.4 }} />
+        <Button title={t('done')} variant="secondary" onPress={onDone} style={{ flex: 1, marginRight: spacing.sm }} />
+        <Button title={t('playAgain')} icon="refresh" onPress={onAgain} style={{ flex: 1.4 }} />
       </View>
     </View>
   );

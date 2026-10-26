@@ -106,3 +106,16 @@ test('built-in games: 20 games including Rummikub at 1 minute per turn', async (
     assert.ok(g.seconds >= 5, g.name);
   }
 });
+
+test('translations: French covers every message with the same placeholders', async () => {
+  const { MESSAGES, translator, resolveLanguage } = await import('../src/i18n.ts');
+  const placeholders = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort().join(',');
+  for (const key of Object.keys(MESSAGES.en) as (keyof typeof MESSAGES.en)[]) {
+    assert.ok(MESSAGES.fr[key], `missing fr: ${key}`);
+    assert.equal(placeholders(MESSAGES.fr[key]), placeholders(MESSAGES.en[key]), key);
+  }
+  assert.equal(translator('fr')('playerN', { n: 3 }), 'Joueur 3');
+  assert.equal(resolveLanguage('system', 'fr'), 'fr');
+  assert.equal(resolveLanguage('system', 'de'), 'en');
+  assert.equal(resolveLanguage('en', 'fr'), 'en');
+});

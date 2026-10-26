@@ -25,6 +25,8 @@ Download `GameTimer-vX.Y.Z.apk` from the [Releases](../../releases) page, or fro
   - Double-tap protection, and the screen stays on during a game.
 - **End-of-game statistics**: total time, number of turns, average and longest turn, and time-outs for each player.
 - The app remembers each game's last setup and recently used player names.
+- **English and French**: the app follows the phone's language by default. You can also choose a language in Settings.
+- A Ko-fi link in Settings for anyone who wants to support the app.
 
 ### Built-in games
 
@@ -59,7 +61,7 @@ The app is built with [Expo](https://expo.dev) (React Native and TypeScript).
 npm install
 npm start           # dev server (scan the QR code with Expo Go, or press "w" for web)
 npm run typecheck
-npm test            # clock engine and game data tests
+npm test            # clock engine, game data and translation tests
 ```
 
 Project layout:
@@ -69,6 +71,7 @@ App.tsx                 navigation between screens
 src/data/games.ts       the built-in games and their default times
 src/session.ts          the clock engine (pure functions, unit tested)
 src/store.tsx           storage on the device (custom games, settings, last setups)
+src/i18n.ts             English and French translations
 src/screens/            Home, Setup, Timer, Summary, Edit game, Settings
 assets/sounds/          turn, tick and time-up sounds
 ```

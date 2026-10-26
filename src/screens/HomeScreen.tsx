@@ -6,16 +6,19 @@ import { Header, IconButton } from '../components/ui';
 import { formatSeconds } from '../format';
 import { useStore } from '../store';
 import { colors, radius, spacing } from '../theme';
+import { Translate } from '../i18n';
 import { Game } from '../types';
 
-export function timeLabel(game: Pick<Game, 'mode' | 'seconds' | 'incrementSeconds'>): string {
-  if (game.mode === 'turn') return `${formatSeconds(game.seconds)} / turn`;
+function timeLabel(game: Pick<Game, 'mode' | 'seconds' | 'incrementSeconds'>, t: Translate): string {
+  if (game.mode === 'turn') return t('perTurn', { time: formatSeconds(game.seconds) });
   const inc = game.incrementSeconds ? ` + ${game.incrementSeconds} s` : '';
-  return `${formatSeconds(game.seconds)} each${inc}`;
+  return t('each', { time: formatSeconds(game.seconds) }) + inc;
 }
 
-function playersLabel(game: Game): string {
-  return game.minPlayers === game.maxPlayers ? `${game.minPlayers} players` : `${game.minPlayers}–${game.maxPlayers} players`;
+function playersLabel(game: Game, t: Translate): string {
+  return game.minPlayers === game.maxPlayers
+    ? t('nPlayers', { n: game.minPlayers })
+    : t('rangePlayers', { min: game.minPlayers, max: game.maxPlayers });
 }
 
 export default function HomeScreen({
@@ -29,7 +32,7 @@ export default function HomeScreen({
   onCreate: () => void;
   onSettings: () => void;
 }) {
-  const { games, lastSetups } = useStore();
+  const { games, lastSetups, t } = useStore();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
 
@@ -41,11 +44,11 @@ export default function HomeScreen({
   return (
     <View style={styles.screen}>
       <Header
-        title="Game Timer"
+        title={t('appTitle')}
         right={
           <>
-            <IconButton icon="add-circle-outline" onPress={onCreate} label="Add a game" size={26} />
-            <IconButton icon="settings-outline" onPress={onSettings} label="Settings" />
+            <IconButton icon="add-circle-outline" onPress={onCreate} label={t('addGame')} size={26} />
+            <IconButton icon="settings-outline" onPress={onSettings} label={t('settings')} />
           </>
         }
       />
@@ -54,12 +57,12 @@ export default function HomeScreen({
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder="Search games"
+          placeholder={t('searchGames')}
           placeholderTextColor={colors.textFaint}
           style={styles.searchInput}
           returnKeyType="search"
         />
-        {query ? <IconButton icon="close-circle" onPress={() => setQuery('')} label="Clear search" size={18} color={colors.textFaint} /> : null}
+        {query ? <IconButton icon="close-circle" onPress={() => setQuery('')} label={t('clearSearch')} size={18} color={colors.textFaint} /> : null}
       </View>
       <FlatList
         data={filtered}
@@ -85,27 +88,27 @@ export default function HomeScreen({
                   </Text>
                   {!item.builtIn && (
                     <View style={styles.tag}>
-                      <Text style={styles.tagText}>CUSTOM</Text>
+                      <Text style={styles.tagText}>{t('custom')}</Text>
                     </View>
                   )}
                 </View>
                 <Text style={styles.itemMeta}>
-                  {timeLabel(shown)} · {last ? `${last.players.length} players` : playersLabel(item)}
+                  {timeLabel(shown, t)} · {last ? t('nPlayers', { n: last.players.length }) : playersLabel(item, t)}
                 </Text>
               </View>
-              <IconButton icon="create-outline" onPress={() => onEdit(item)} label={`Edit ${item.name}`} color={colors.textDim} size={20} />
+              <IconButton icon="create-outline" onPress={() => onEdit(item)} label={t('editGame', { name: item.name })} color={colors.textDim} size={20} />
             </Pressable>
           );
         }}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Text style={styles.emptyText}>No game matches “{query}”.</Text>
+            <Text style={styles.emptyText}>{t('noMatch', { query })}</Text>
           </View>
         }
         ListFooterComponent={
           <Pressable onPress={onCreate} style={({ pressed }) => [styles.addRow, pressed && { opacity: 0.6 }]}>
             <Ionicons name="add" size={22} color={colors.accent} />
-            <Text style={styles.addText}>Add a new game</Text>
+            <Text style={styles.addText}>{t('addNewGame')}</Text>
           </Pressable>
         }
       />

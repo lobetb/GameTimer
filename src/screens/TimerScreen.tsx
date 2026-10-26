@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useKeepAwake } from 'expo-keep-awake';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -29,7 +30,7 @@ const TICK_MS = 100;
 
 export default function TimerScreen({ config, onFinish }: { config: SessionConfig; onFinish: (summary: SessionSummary) => void }) {
   useKeepAwake();
-  const { settings } = useStore();
+  const { settings, t } = useStore();
   const insets = useSafeAreaInsets();
   const [session, setSession] = useState<SessionState>(() => createSession(config, Date.now()));
   const [now, setNow] = useState(Date.now());
@@ -42,11 +43,11 @@ export default function TimerScreen({ config, onFinish }: { config: SessionConfi
   const split = config.players.length === 2;
 
   const update = useCallback((fn: (s: SessionState, now: number) => SessionState) => {
-    const t = Date.now();
-    const next = fn(sessionRef.current, t);
+    const ts = Date.now();
+    const next = fn(sessionRef.current, ts);
     sessionRef.current = next;
     setSession(next);
-    setNow(t);
+    setNow(ts);
   }, []);
 
   const feedback = useCallback(
@@ -62,11 +63,11 @@ export default function TimerScreen({ config, onFinish }: { config: SessionConfi
   // Clock loop: re-render, play warning ticks and fire the time-up alert.
   useEffect(() => {
     const id = setInterval(() => {
-      const t = Date.now();
-      setNow(t);
+      const ts = Date.now();
+      setNow(ts);
       const s = sessionRef.current;
       if (s.paused) return;
-      const left = remaining(s, config, t);
+      const left = remaining(s, config, ts);
       if (left > 0) {
         const sec = Math.ceil(left / 1000);
         if (sec <= settings.warningSeconds && sec !== lastWarnSecond.current && timeAvailable(s, config) > settings.warningSeconds * 1000) {
@@ -77,7 +78,7 @@ export default function TimerScreen({ config, onFinish }: { config: SessionConfi
         feedback('timeup');
         update((st) => markTimeUp(st));
         if (config.timeUpAction === 'autoPass') {
-          lastChange.current = t;
+          lastChange.current = ts;
           lastWarnSecond.current = null;
           update((st, n) => nextTurn(st, config, n));
         }
@@ -87,9 +88,9 @@ export default function TimerScreen({ config, onFinish }: { config: SessionConfi
   }, [config, feedback, settings.warningSeconds, update]);
 
   const pass = useCallback(() => {
-    const t = Date.now();
-    if (t - lastChange.current < settings.tapGuardMs) return;
-    lastChange.current = t;
+    const ts = Date.now();
+    if (ts - lastChange.current < settings.tapGuardMs) return;
+    lastChange.current = ts;
     lastWarnSecond.current = null;
     if (sessionRef.current.paused) {
       update((s, n) => setPaused(s, false, n));
@@ -112,14 +113,14 @@ export default function TimerScreen({ config, onFinish }: { config: SessionConfi
     const wasPaused = sessionRef.current.paused;
     update((s, n) => setPaused(s, true, n));
     confirmDialog({
-      title: 'End the game?',
-      message: 'You will see the time statistics for each player.',
-      confirmText: 'End game',
-      cancelText: 'Keep playing',
+      title: t('endGameTitle'),
+      message: t('endGameMessage'),
+      confirmText: t('endGame'),
+      cancelText: t('keepPlaying'),
       onConfirm: () => onFinish(summarize(sessionRef.current, config, Date.now())),
       onCancel: () => !wasPaused && update((s, n) => setPaused(s, false, n)),
     });
-  }, [config, onFinish, update]);
+  }, [config, onFinish, update, t]);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -140,16 +141,16 @@ export default function TimerScreen({ config, onFinish }: { config: SessionConfi
 
   const topBar = (
     <View style={[styles.topBar, { paddingTop: insets.top + spacing.xs }]}>
-      <IconButton icon="close" onPress={confirmEnd} label="End game" color="#fff" />
+      <IconButton icon="close" onPress={confirmEnd} label={t('endGame')} color="#fff" />
       <View style={{ flex: 1, alignItems: 'center' }}>
         <Text style={styles.topTitle} numberOfLines={1}>
           {config.gameName}
         </Text>
-        <Text style={styles.topSub}>Round {session.round}</Text>
+        <Text style={styles.topSub}>{t('round', { n: session.round })}</Text>
       </View>
-      {!split && <IconButton icon="sync" onPress={() => setFlipped((f) => !f)} label="Rotate display" color="#fff" />}
-      <IconButton icon="arrow-undo" onPress={undo} label="Back to previous player" color={session.history.length ? '#fff' : 'rgba(255,255,255,0.3)'} />
-      <IconButton icon={session.paused ? 'play' : 'pause'} onPress={togglePause} label={session.paused ? 'Resume' : 'Pause'} color="#fff" />
+      {!split && <IconButton icon="sync" onPress={() => setFlipped((f) => !f)} label={t('rotate')} color="#fff" />}
+      <IconButton icon="arrow-undo" onPress={undo} label={t('undo')} color={session.history.length ? '#fff' : 'rgba(255,255,255,0.3)'} />
+      <PauseButton paused={session.paused} onPress={togglePause} label={session.paused ? t('resume') : t('pause')} />
     </View>
   );
 
@@ -168,9 +169,10 @@ export default function TimerScreen({ config, onFinish }: { config: SessionConfi
               key={index}
               onPress={active ? pass : undefined}
               style={[styles.half, { backgroundColor: halfBg }, index === 1 && styles.rotated]}
-              accessibilityLabel={active ? `End ${p.name}'s turn` : p.name}
+              accessibilityLabel={active ? t('endTurnOf', { name: p.name }) : p.name}
             >
               {active && blink && <View style={styles.blink} />}
+              {active && session.paused && <PausedBadge label={t('paused')} />}
               <Text style={[styles.splitName, !active && { color: colors.textDim }]} numberOfLines={1}>
                 {p.name}
               </Text>
@@ -182,23 +184,29 @@ export default function TimerScreen({ config, onFinish }: { config: SessionConfi
                 {active || config.mode === 'bank' ? formatClock(clock) : formatClock(config.seconds * 1000)}
               </Text>
               <Text style={[styles.hint, !active && { color: colors.textFaint }]}>
-                {active ? (session.paused ? 'Paused · tap to resume' : overtime ? 'Time is up! Tap when done' : 'Tap when your turn is over') : `Played ${formatElapsed(p.totalMs)}`}
+                {active
+                  ? session.paused
+                    ? t('pausedHint')
+                    : overtime
+                      ? t('timeUpHint')
+                      : t('tapWhenDone')
+                  : t('played', { time: formatElapsed(p.totalMs) })}
               </Text>
               {active && <View style={[styles.progress, { width: `${progress * 100}%` }]} />}
             </Pressable>
           );
         })}
         <View style={styles.splitBar}>
-          <IconButton icon="close" onPress={confirmEnd} label="End game" style={styles.splitButton} />
-          <Text style={styles.splitRound}>Round {session.round}</Text>
+          <IconButton icon="close" onPress={confirmEnd} label={t('endGame')} style={styles.splitButton} />
+          <Text style={styles.splitRound}>{t('round', { n: session.round })}</Text>
           <IconButton
             icon="arrow-undo"
             onPress={undo}
-            label="Back to previous player"
+            label={t('undo')}
             color={session.history.length ? colors.text : colors.textFaint}
             style={styles.splitButton}
           />
-          <IconButton icon={session.paused ? 'play' : 'pause'} onPress={togglePause} label={session.paused ? 'Resume' : 'Pause'} style={styles.splitButton} />
+          <PauseButton paused={session.paused} onPress={togglePause} label={session.paused ? t('resume') : t('pause')} solid />
         </View>
       </View>
     );
@@ -212,7 +220,8 @@ export default function TimerScreen({ config, onFinish }: { config: SessionConfi
       {blink && <View style={styles.blink} pointerEvents="none" />}
       <View style={[styles.screen, flipped && styles.rotated]}>
         {topBar}
-        <Pressable style={styles.main} onPress={pass} accessibilityLabel={`End ${current.name}'s turn`}>
+        <Pressable style={styles.main} onPress={pass} accessibilityLabel={t('endTurnOf', { name: current.name })}>
+          {session.paused && <PausedBadge label={t('paused')} />}
           <Text style={styles.name} numberOfLines={1} adjustsFontSizeToFit>
             {current.name}
           </Text>
@@ -220,7 +229,7 @@ export default function TimerScreen({ config, onFinish }: { config: SessionConfi
             {formatClock(left)}
           </Text>
           <Text style={styles.hint}>
-            {session.paused ? 'Paused · tap to resume' : overtime ? 'Time is up! Tap when done' : 'Tap anywhere to end your turn'}
+            {session.paused ? t('pausedHint') : overtime ? t('timeUpHint') : t('tapAnywhere')}
           </Text>
         </Pressable>
         <View style={styles.progressTrack}>
@@ -240,10 +249,10 @@ export default function TimerScreen({ config, onFinish }: { config: SessionConfi
                 <View style={[styles.queueDot, { backgroundColor: p.color }]} />
                 <View>
                   <Text style={styles.queueName} numberOfLines={1}>
-                    {pos === 0 ? 'Next: ' : ''}
+                    {pos === 0 ? t('next') : ''}
                     {p.name}
                   </Text>
-                  <Text style={styles.queueTime}>{config.mode === 'bank' ? `${formatClock(clock)} left` : `${formatElapsed(clock)} played`}</Text>
+                  <Text style={styles.queueTime}>{config.mode === 'bank' ? t('left', { time: formatClock(clock) }) : t('playedShort', { time: formatElapsed(clock) })}</Text>
                 </View>
               </View>
             );
@@ -254,11 +263,67 @@ export default function TimerScreen({ config, onFinish }: { config: SessionConfi
   );
 }
 
+/** Labelled pause/resume button: clearly visible on any player color. */
+function PauseButton({ paused, onPress, label, solid }: { paused: boolean; onPress: () => void; label: string; solid?: boolean }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={8}
+      style={({ pressed }) => [
+        styles.pauseButton,
+        solid && styles.pauseButtonSolid,
+        paused && styles.pauseButtonActive,
+        pressed && { opacity: 0.7 },
+      ]}
+    >
+      <Ionicons name={paused ? 'play' : 'pause'} size={22} color={paused ? '#111' : '#fff'} />
+      <Text style={[styles.pauseText, paused && { color: '#111' }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function PausedBadge({ label }: { label: string }) {
+  return (
+    <View style={styles.pausedBadge}>
+      <Ionicons name="pause" size={20} color="#111" />
+      <Text style={styles.pausedBadgeText}>{label}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  pauseButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 9,
+    paddingHorizontal: 14,
+    marginLeft: spacing.xs,
+    borderRadius: 999,
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.9)',
+  },
+  pauseButtonSolid: { backgroundColor: colors.bg, marginLeft: 0 },
+  pauseButtonActive: { backgroundColor: '#fff', borderColor: '#fff' },
+  pauseText: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  pausedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#fff',
+    borderRadius: 999,
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    marginBottom: spacing.lg,
+  },
+  pausedBadgeText: { color: '#111', fontSize: 15, fontWeight: '800', letterSpacing: 1 },
   rotated: { transform: [{ rotate: '180deg' }] },
   blink: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.35)' },
-  topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm },
+  topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingRight: spacing.md },
   topTitle: { color: '#fff', fontSize: 16, fontWeight: '700' },
   topSub: { color: 'rgba(255,255,255,0.75)', fontSize: 13 },
   main: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xl },
