@@ -42,3 +42,4 @@ yarn-error.*
 
 # promo: large intermediate audio (the .m4a is committed)
 promo/audio/*.wav
+__pycache__/
