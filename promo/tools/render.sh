@@ -23,7 +23,9 @@ done
 for p in "${pids[@]}"; do wait "$p"; done
 
 echo "Encoding final video…"
-ffmpeg -loglevel error -y -f concat -safe 0 -i "$WORK/segments.txt" -i ../audio/soundtrack.wav \
+AUDIO=../audio/soundtrack.wav
+[[ -f $AUDIO ]] || AUDIO=../audio/soundtrack.m4a
+ffmpeg -loglevel error -y -f concat -safe 0 -i "$WORK/segments.txt" -i "$AUDIO" \
   -c:v libx264 -preset slow -crf 16 -profile:v high -pix_fmt yuv420p -tune animation \
   -af "loudnorm=I=-14:TP=-1.0:LRA=11" -c:a aac -b:a 256k -ar 48000 \
   -movflags +faststart -shortest ../game-timer-promo.mp4

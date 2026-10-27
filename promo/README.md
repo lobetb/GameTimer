@@ -2,7 +2,7 @@
 
 A 39-second promotional animation for Game Timer, written in plain JavaScript. It uses no animation library: every frame is computed by `renderAt(t)` in `anim.js`.
 
-- **`game-timer-promo.mp4`**: the rendered video (1920×1080, 60 fps, H.264 + AAC).
+- **`game-timer-promo.mp4`**: the rendered video (1920×1080, 60 fps, H.264 + AAC, −14 LUFS). `poster.jpg` is its end frame.
 - **`index.html`**: the same animation running live in a browser, synced to the soundtrack. Open it and click **Play with sound**. The controls at the bottom let you pause and scrub.
 
 ## Storyboard
