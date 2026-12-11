@@ -6,10 +6,9 @@ import { Divider, Header, Row, Section, Segmented, Stepper } from '../components
 import { playSound } from '../feedback';
 import { LanguageSetting } from '../i18n';
 import { useStore } from '../store';
-import { colors, radius, spacing } from '../theme';
+import { colors, spacing } from '../theme';
 
 const KOFI_URL = 'https://ko-fi.com/blobet';
-const KOFI_COLOR = '#FF5E5B';
 
 export default function SettingsScreen({ onBack }: { onBack: () => void }) {
   const { settings, updateSettings, t } = useStore();
@@ -70,24 +69,23 @@ export default function SettingsScreen({ onBack }: { onBack: () => void }) {
           </Row>
         </Section>
 
-        <View style={styles.support}>
-          <Text style={styles.supportTitle}>{t('supportTitle')}</Text>
-          <Text style={styles.supportMessage}>{t('supportMessage')}</Text>
-          <Pressable
-            onPress={() => Linking.openURL(KOFI_URL).catch(() => {})}
-            accessibilityRole="link"
-            style={({ pressed }) => [styles.kofi, pressed && { opacity: 0.8 }]}
-          >
-            <Image source={require('../../assets/kofi.png')} style={styles.kofiLogo} />
-            <Text style={styles.kofiText}>{t('supportButton')}</Text>
-          </Pressable>
-        </View>
-
         <Text style={styles.about}>
           Game Timer {Constants.expoConfig?.version ?? ''}
           {'\n'}
           {t('about')}
         </Text>
+
+        <View style={styles.support}>
+          <Text style={styles.supportMessage}>{t('supportMessage')}</Text>
+          <Pressable
+            onPress={() => Linking.openURL(KOFI_URL).catch(() => {})}
+            accessibilityRole="link"
+            accessibilityLabel={t('supportButton')}
+            style={({ pressed }) => [styles.kofi, pressed && { opacity: 0.7 }]}
+          >
+            <Image source={require('../../assets/kofi_logo.png')} style={styles.kofiLogo} resizeMode="contain" />
+          </Pressable>
+        </View>
       </ScrollView>
     </View>
   );
@@ -95,18 +93,10 @@ export default function SettingsScreen({ onBack }: { onBack: () => void }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  support: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, alignItems: 'center', marginBottom: spacing.lg },
-  supportTitle: { color: colors.text, fontSize: 17, fontWeight: '800', marginBottom: spacing.sm, textAlign: 'center' },
-  supportMessage: { color: colors.textDim, fontSize: 14, lineHeight: 20, textAlign: 'center', marginBottom: spacing.lg },
-  kofi: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: KOFI_COLOR,
-    borderRadius: radius.md,
-    paddingVertical: 12,
-    paddingHorizontal: spacing.xl,
-  },
-  kofiLogo: { width: 28, height: 28, marginRight: spacing.sm },
-  kofiText: { color: '#fff', fontSize: 16, fontWeight: '800' },
   about: { color: colors.textFaint, fontSize: 13, textAlign: 'center', lineHeight: 20 },
+  // A quiet line and a small wordmark button at the very bottom, as in RecipeBook.
+  support: { alignItems: 'center', gap: spacing.sm, marginTop: spacing.xl },
+  supportMessage: { color: colors.textFaint, fontSize: 13, textAlign: 'center' },
+  kofi: { backgroundColor: colors.text, borderRadius: 999, paddingVertical: 8, paddingHorizontal: spacing.lg },
+  kofiLogo: { width: 66, height: 18 },
 });
