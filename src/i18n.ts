@@ -119,9 +119,8 @@ const en = {
   tapGuard: 'Double-tap protection',
   tapGuardHelp: 'Ignore taps right after a turn change',
   about: 'Works fully offline. No account, no ads, no tracking.\nThe screen stays on while a game is running.',
-  supportTitle: 'Enjoying Game Timer?',
-  supportMessage: 'This app is free, with no ads. If you would like to support its development, you can buy me a coffee on Ko-fi.',
-  supportButton: 'Support me on Ko-fi',
+  supportMessage: 'If you would like, you can support me on Ko-fi',
+  supportButton: 'Support on Ko-fi',
 };
 
 export type MessageKey = keyof typeof en;
@@ -237,9 +236,8 @@ const fr: Record<MessageKey, string> = {
   tapGuard: 'Anti double appui',
   tapGuardHelp: "Ignorer les appuis juste après un changement de tour",
   about: 'Fonctionne entièrement hors ligne. Sans compte, sans publicité, sans pistage.\nL’écran reste allumé pendant la partie.',
-  supportTitle: 'Game Timer vous plaît ?',
-  supportMessage: "Cette application est gratuite et sans publicité. Si vous souhaitez soutenir son développement, vous pouvez m'offrir un café sur Ko-fi.",
-  supportButton: 'Me soutenir sur Ko-fi',
+  supportMessage: 'Si vous le souhaitez, vous pouvez me soutenir sur Ko-fi',
+  supportButton: 'Soutenir sur Ko-fi',
 };
 
 export const MESSAGES: Record<Language, Record<MessageKey, string>> = { en, fr };
